@@ -1,0 +1,19 @@
+sequenceDiagram
+    participant O as Orchestrator (Docker / Kubernetes)
+    participant S as server.js
+    participant F as Fastify
+    participant LB as Load balancer
+
+    O->>S: SIGTERM
+    S->>S: lifecycle.ready = false
+    LB->>F: GET /health/ready
+    F-->>LB: 503 shutting_down, stop routing here
+    S->>F: app.close()
+    Note over F: in-flight requests finish<br/>new requests get 503
+    alt closed within SHUTDOWN_TIMEOUT_MS
+        F-->>S: closed
+        S->>O: exit 0
+    else timeout or close error
+        S->>O: exit 1 (forced)
+    end
+    Note over O,S: unhandledRejection or uncaughtException: log fatal, same shutdown path, exit 1, orchestrator restarts

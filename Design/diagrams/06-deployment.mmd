@@ -1,0 +1,11 @@
+flowchart LR
+    B(["Browser"]) -->|":8080"| N
+
+    subgraph compose["docker compose"]
+        N["web container<br/>nginx-unprivileged, non-root<br/>static React build, CSP headers"]
+        A["api container<br/>node:22-alpine, user node<br/>read-only filesystem, no-new-privileges"]
+        N -->|"/api/* proxy<br/>overwrites X-Forwarded-For"| A
+        A -.->|"HEALTHCHECK /health/ready<br/>web starts only when api is healthy"| A
+    end
+
+    PR(["Prometheus, not included"]) -.->|"scrape /metrics"| A

@@ -1,0 +1,27 @@
+sequenceDiagram
+    autonumber
+    actor U as User
+    participant UI as React UI
+    participant N as nginx
+    participant F as Fastify HTTP layer
+    participant C as Calculator domain
+
+    U->>UI: enter a and b, click an operation
+    UI->>UI: parseOperand validates both fields
+    alt invalid input
+        UI-->>U: field error, no request sent
+    else valid input
+        UI->>N: POST /api/v1/divide {"a": 1, "b": 0}
+        N->>F: proxy, X-Forwarded-For = client IP
+        F->>F: rate limit, body limit, strict schema, request id
+        F->>C: calculate("divide", a, b)
+        alt success
+            C-->>F: result and warnings
+            F-->>UI: 200 operation, a, b, result, warnings
+            UI-->>U: show result and any warning
+        else arithmetic error, e.g. b = 0 or overflow
+            C-->>F: throws DivisionByZeroError or OverflowError
+            F-->>UI: 422 problem+json with code, detail, requestId
+            UI-->>U: friendly message and reference id
+        end
+    end

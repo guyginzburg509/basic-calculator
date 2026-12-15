@@ -1,0 +1,19 @@
+flowchart TD
+    E["Any thrown error"] --> Q1{"CalculatorError?"}
+    Q1 -->|yes| D["its own code and status<br/>DIVISION_BY_ZERO, OVERFLOW, UNDERFLOW: 422<br/>INVALID_NUMBER: 400"]
+    Q1 -->|no| Q2{"schema validation error?"}
+    Q2 -->|yes| V["400 VALIDATION_ERROR<br/>with the list of fields"]
+    Q2 -->|no| Q3{"known Fastify error code?"}
+    Q3 -->|yes| F["400 MALFORMED_JSON<br/>413 PAYLOAD_TOO_LARGE<br/>415 UNSUPPORTED_MEDIA_TYPE"]
+    Q3 -->|no| Q4{"status 429?"}
+    Q4 -->|yes| R["429 RATE_LIMITED<br/>with Retry-After"]
+    Q4 -->|no| Q5{"other 4xx?"}
+    Q5 -->|yes| B["4xx BAD_REQUEST<br/>generic detail"]
+    Q5 -->|no| I["500 INTERNAL_ERROR<br/>generic detail, full error logged"]
+    D --> P
+    V --> P
+    F --> P
+    R --> P
+    B --> P
+    I --> P
+    P["application/problem+json<br/>type, title, status, detail, code, requestId<br/>+ metric calculator_errors_total by code"]

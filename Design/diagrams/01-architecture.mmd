@@ -1,0 +1,29 @@
+flowchart LR
+    user(["Browser"])
+
+    subgraph WEB["web: React + Vite, served by nginx"]
+        direction TB
+        app["App.jsx"] --> parse["parseOperand<br/>instant field validation"] --> client["api/client.js<br/>timeout, ApiError"]
+    end
+
+    subgraph API["api: Node.js + Fastify"]
+        direction LR
+        subgraph HTTP["HTTP layer: src/http, src/app.js"]
+            direction TB
+            mw["helmet · CORS · rate limit<br/>body limit · request id<br/>strict JSON schema · metrics"]
+            routes["routes generated<br/>from the registry"]
+            eh["central error handler<br/>RFC 7807 problem+json"]
+            mw --> routes --> eh
+        end
+        subgraph DOMAIN["Domain layer: src/domain<br/>pure JavaScript, no framework imports"]
+            direction TB
+            reg["registry<br/>add · subtract · multiply · divide"]
+            calc["calculator<br/>decimal math + range checks"]
+            errs["typed errors<br/>stable codes"]
+            reg --> calc --> errs
+        end
+    end
+
+    user --> app
+    client -->|"same origin<br/>/api/* is proxied"| mw
+    routes -->|"depends on<br/>(inward only)"| calc

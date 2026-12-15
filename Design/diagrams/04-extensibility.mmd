@@ -1,0 +1,7 @@
+flowchart LR
+    OP["1 new file<br/>operations/power.js"] --> R["1 new line<br/>registry.js: DEFAULT_OPERATIONS"]
+    R --> RT["POST /api/v1/power<br/>route + strict schema"]
+    R --> CHK["overflow, underflow and<br/>precision checks"]
+    R --> M["metrics labelled<br/>operation=power"]
+    R --> CAT["GET /api/v1/operations"]
+    CAT --> UI["new button in the UI"]
