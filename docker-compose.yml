@@ -1,0 +1,24 @@
+services:
+  api:
+    build: ./api
+    environment:
+      LOG_LEVEL: info
+      CORS_ORIGINS: ""          # browser reaches the API through the web proxy (same origin)
+      RATE_LIMIT_MAX: "${RATE_LIMIT_MAX:-100}"   # override for E2E runs: RATE_LIMIT_MAX=1000 docker compose up -d
+      TRUST_PROXY: "uniquelocal" # nginx sits on the private Docker network: use its X-Forwarded-For
+    expose:
+      - "3000"
+    ports:
+      - "3000:3000"             # handy for curl; remove in production
+    restart: unless-stopped
+    read_only: true
+    security_opt: ["no-new-privileges:true"]
+
+  web:
+    build: ./web
+    ports:
+      - "8080:8080"
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
